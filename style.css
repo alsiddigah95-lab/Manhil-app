@@ -1,0 +1,151 @@
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+:root {
+  --primary: #1e4d7b;
+  --primary-light: #2d6ca2;
+  --bg: #f4f7fb;
+  --card: #ffffff;
+  --text: #1f2d3d;
+  --muted: #6b7a8c;
+  --danger: #c0392b;
+}
+
+body {
+  font-family: "Segoe UI", Tahoma, Arial, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+
+.screen {
+  display: none;
+  min-height: 100vh;
+  min-height: 100dvh;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+}
+
+.screen.active {
+  display: flex;
+}
+
+.card {
+  background: var(--card);
+  border-radius: 20px;
+  padding: 36px 26px;
+  width: 100%;
+  max-width: 380px;
+  text-align: center;
+  box-shadow: 0 8px 24px rgba(30, 77, 123, 0.12);
+}
+
+.logo {
+  font-size: 56px;
+  margin-bottom: 12px;
+}
+
+.school-name {
+  font-size: 26px;
+  color: var(--primary);
+  margin-bottom: 6px;
+}
+
+.school-sub {
+  font-size: 14px;
+  color: var(--muted);
+  margin-bottom: 28px;
+}
+
+.section-title {
+  font-size: 22px;
+  color: var(--primary);
+  margin-bottom: 24px;
+}
+
+.btn-group {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.btn {
+  width: 100%;
+  padding: 16px;
+  font-size: 18px;
+  font-weight: 600;
+  color: #fff;
+  background: var(--primary);
+  border: none;
+  border-radius: 14px;
+  cursor: pointer;
+  transition: background 0.2s, transform 0.1s;
+}
+
+.btn:hover {
+  background: var(--primary-light);
+}
+
+.btn:active {
+  transform: scale(0.98);
+}
+
+.btn:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.btn-back {
+  margin-top: 20px;
+  background: none;
+  border: none;
+  color: var(--muted);
+  font-size: 16px;
+  cursor: pointer;
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  text-align: start;
+}
+
+.form label {
+  font-size: 15px;
+  color: var(--muted);
+  margin-top: 6px;
+}
+
+.form input {
+  width: 100%;
+  padding: 14px;
+  font-size: 17px;
+  border: 1px solid #cfd8e3;
+  border-radius: 12px;
+  direction: ltr;
+}
+
+.form .btn {
+  margin-top: 14px;
+}
+
+.error {
+  color: var(--danger);
+  font-size: 15px;
+  text-align: center;
+}
+
+.soon {
+  color: var(--muted);
+  margin: 18px 0 24px;
+  }
