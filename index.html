@@ -80,17 +80,28 @@
     </div>
   </section>
 
-  <!-- الشاشة الرئيسية (مؤقتة لحد ما نكتب شاشات كل دور) -->
+  <!-- الشاشة الرئيسية -->
   <section id="screen-dashboard" class="screen">
     <div class="card">
       <div class="logo">🏫</div>
       <h2 class="section-title" id="dash-name"></h2>
       <p class="school-sub" id="dash-role"></p>
       <p class="soon" id="dash-soon"></p>
-      <button class="btn" id="logout-btn" data-i18n="logout"></button>
+      <button class="btn" id="open-requests" data-i18n="openRequests" hidden></button>
+      <button class="btn-back" id="logout-btn" data-i18n="logout"></button>
+    </div>
+  </section>
+
+  <!-- قائمة طلبات أولياء الأمور (للمشرف) -->
+  <section id="screen-requests" class="screen">
+    <div class="card wide">
+      <h2 class="section-title" data-i18n="requestsTitle"></h2>
+      <div id="requests-list"></div>
+      <p class="error" id="requests-error" hidden></p>
+      <button class="btn-back" data-back="dashboard" data-i18n="back"></button>
     </div>
   </section>
 
   <script type="module" src="app.js"></script>
 </body>
-                                       </html>
+</html>
