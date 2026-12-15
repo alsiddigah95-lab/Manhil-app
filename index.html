@@ -5,11 +5,37 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>المنهل الثانوية</title>
   <link rel="stylesheet" href="style.css">
+  <style>
+    /* زر الإغلاق في أعلى الشاشة */
+    .close-btn {
+      position: fixed;
+      top: 14px;
+      inset-inline-start: 14px;
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      border: none;
+      background: #ffffff;
+      color: var(--primary);
+      font-size: 20px;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 2px 8px rgba(30, 77, 123, 0.18);
+      z-index: 10;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .close-btn:active {
+      transform: scale(0.94);
+    }
+  </style>
 </head>
 <body>
 
   <!-- شاشة اللغة -->
   <section id="screen-language" class="screen active">
+    <button class="close-btn" type="button" aria-label="إغلاق" title="إغلاق">✕</button>
     <div class="card">
       <div class="logo">🏫</div>
       <h1 class="school-name" data-i18n="schoolName"></h1>
@@ -36,6 +62,7 @@
 
   <!-- شاشة نوع الدخول -->
   <section id="screen-type" class="screen">
+    <button class="close-btn" type="button" aria-label="إغلاق" title="إغلاق">✕</button>
     <div class="card">
       <h2 class="section-title" data-i18n="chooseType"></h2>
       <div class="btn-group">
@@ -103,5 +130,18 @@
   </section>
 
   <script type="module" src="app.js"></script>
+
+  <script>
+    // زر الإغلاق: يحاول يقفل الصفحة، ولو المتصفح منع ده يرجع لشاشة اللغة
+    document.querySelectorAll(".close-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        window.close();
+        setTimeout(() => {
+          document.querySelectorAll(".screen").forEach(s => s.classList.remove("active"));
+          document.getElementById("screen-language").classList.add("active");
+        }, 300);
+      });
+    });
+  </script>
 </body>
-</html>
+        </html>
