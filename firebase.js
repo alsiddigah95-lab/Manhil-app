@@ -11,7 +11,14 @@ import {
   getFirestore,
   doc,
   getDoc,
-  updateDoc
+  setDoc,
+  updateDoc,
+  addDoc,
+  collection,
+  getDocs,
+  query,
+  where,
+  serverTimestamp
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 const firebaseConfig = {
@@ -23,7 +30,6 @@ const firebaseConfig = {
   appId: "1:185118623717:web:3a19424da8f30008b0910c"
 };
 
-// كلمات السر الافتراضية (لازم تكون 6 أحرف على الأقل)
 export const DEFAULT_STAFF_PASSWORD = "123456";
 export const DEFAULT_PARENT_PASSWORD = "202626";
 
@@ -33,11 +39,10 @@ const app = initializeApp(firebaseConfig);
 export const auth = getAuth(app);
 export const db = getFirestore(app);
 
-// تطبيق ثاني بيُستخدم لإنشاء حسابات جديدة من غير ما يخرج المستخدم الحالي
+// تطبيق ثاني لإنشاء حسابات من غير ما يخرج المستخدم الحالي
 const helperApp = initializeApp(firebaseConfig, "account-helper");
 const helperAuth = getAuth(helperApp);
 
-// تحويل الأرقام العربية لإنجليزية
 export function normalizeDigits(value) {
   const ar = "٠١٢٣٤٥٦٧٨٩";
   const fa = "۰۱۲۳۴۵۶۷۸۹";
@@ -52,15 +57,13 @@ export function normalizeDigits(value) {
     .trim();
 }
 
-// إيميل داخلي للمشرفين والمديرين من رقم التلفون
 export function staffEmail(phone) {
   const digits = normalizeDigits(phone).replace(/\D/g, "");
   return `${digits}@${DOMAIN}`;
 }
 
-// إيميل داخلي لولي الأمر من القسم ورقم الطالب
-export function parentEmail(section, studentId) {
-  const id = normalizeDigits(studentId).toLowerCase().replace(/[^a-z0-9-]/g, "");
+export function parentEmail(section, code) {
+  const id = normalizeDigits(code).replace(/[^0-9]/g, "");
   return `${section}-${id}@${DOMAIN}`;
 }
 
@@ -87,10 +90,65 @@ export async function changeOwnPassword(newPassword) {
   await updateDoc(doc(db, "users", user.uid), { mustChangePassword: false });
 }
 
-// إنشاء حساب جديد (هنستخدمها في شاشات الإدارة)
-export async function createAccount(email, password) {
+async function createAccount(email, password) {
   const cred = await createUserWithEmailAndPassword(helperAuth, email, password);
   const uid = cred.user.uid;
   await signOut(helperAuth);
   return uid;
 }
+
+// ولي الأمر: تسجيل طلب بدون حساب
+export function submitParentRequest({ section, classId, studentName, parentPhone }) {
+  return addDoc(collection(db, "parentRequests"), {
+    section,
+    classId,
+    studentName: studentName.trim(),
+    parentPhone: normalizeDigits(parentPhone).replace(/\D/g, ""),
+    status: "pending",
+    createdAt: serverTimestamp()
+  });
+}
+
+// المشرف: الطلبات المعلقة في قسمه
+export async function getPendingRequests(section) {
+  const q = query(
+    collection(db, "parentRequests"),
+    where("section", "==", section),
+    where("status", "==", "pending")
+  );
+  const snap = await getDocs(q);
+  return snap.docs.map(d => ({ id: d.id, ...d.data() }));
+}
+
+// المشرف: تأكيد الطلب وتوليد رقم الدخول
+export async function approveRequest(request) {
+  for (let i = 0; i < 15; i++) {
+    const code = String(Math.floor(100000 + Math.random() * 900000));
+    const email = parentEmail(request.section, code);
+    try {
+      const uid = await createAccount(email, DEFAULT_PARENT_PASSWORD);
+      await setDoc(doc(db, "users", uid), {
+        role: "parent",
+        name: request.studentName,
+        section: request.section,
+        classId: request.classId,
+        phone: request.parentPhone,
+        loginCode: code,
+        mustChangePassword: true
+      });
+      await updateDoc(doc(db, "parentRequests", request.id), {
+        status: "approved",
+        loginCode: code
+      });
+      return code;
+    } catch (err) {
+      if (err.code !== "auth/email-already-in-use") throw err;
+    }
+  }
+  throw new Error("CODE_FAILED");
+}
+
+// المشرف: رفض الطلب
+export function rejectRequest(requestId) {
+  return updateDoc(doc(db, "parentRequests", requestId), { status: "rejected" });
+    }
