@@ -6,7 +6,6 @@
   <title>المنهل الثانوية</title>
   <link rel="stylesheet" href="style.css">
   <style>
-    /* زر الإغلاق في أعلى الشاشة */
     .close-btn {
       position: fixed;
       top: 14px;
@@ -28,6 +27,15 @@
     }
     .close-btn:active {
       transform: scale(0.94);
+    }
+    .form select {
+      width: 100%;
+      padding: 14px;
+      font-size: 17px;
+      border: 1px solid #cfd8e3;
+      border-radius: 12px;
+      background: #ffffff;
+      color: var(--text);
     }
   </style>
 </head>
@@ -67,10 +75,34 @@
       <h2 class="section-title" data-i18n="chooseType"></h2>
       <div class="btn-group">
         <button class="btn" data-type="parent" data-i18n="parent"></button>
+        <button class="btn" id="open-register"></button>
         <button class="btn" data-type="supervisor" data-i18n="supervisor"></button>
         <button class="btn" data-type="director" data-i18n="director"></button>
       </div>
       <button class="btn-back" data-back="section" data-i18n="back"></button>
+    </div>
+  </section>
+
+  <!-- شاشة تسجيل طلب ولي أمر جديد -->
+  <section id="screen-register" class="screen">
+    <button class="close-btn" type="button" aria-label="إغلاق" title="إغلاق">✕</button>
+    <div class="card wide">
+      <div class="logo">📝</div>
+      <h2 class="section-title" id="reg-title"></h2>
+      <form id="register-form" class="form">
+        <label for="reg-section" id="reg-l-section"></label>
+        <select id="reg-section"></select>
+        <label for="reg-class" id="reg-l-class"></label>
+        <select id="reg-class" required></select>
+        <label for="reg-name" id="reg-l-name"></label>
+        <input id="reg-name" type="text" required maxlength="80" autocomplete="off">
+        <label for="reg-phone" id="reg-l-phone"></label>
+        <input id="reg-phone" type="tel" required inputmode="tel" autocomplete="off">
+        <p class="error" id="reg-error" hidden></p>
+        <p class="soon" id="reg-ok" hidden></p>
+        <button class="btn" type="submit" id="reg-submit"></button>
+      </form>
+      <button class="btn-back" data-back="type" id="reg-back"></button>
     </div>
   </section>
 
@@ -131,8 +163,139 @@
 
   <script type="module" src="app.js"></script>
 
+  <script type="module">
+    import { submitParentRequest, normalizeDigits } from "./firebase.js";
+
+    // ✏️ عدّل أسماء الفصول هنا لتكون مطابقة بالظبط لحقل classes عند المشرفين
+    const CLASSES = {
+      boys: ["الأول أدبي", "الثاني أدبي", "الثالث أدبي - أبو بكر", "الأول علمي", "الثاني علمي", "الثالث علمي"],
+      girls: ["الأول أدبي", "الثاني أدبي", "الثالث أدبي", "الأول علمي", "الثاني علمي", "الثالث علمي"]
+    };
+
+    const R = {
+      ar: {
+        title: "تسجيل طلب جديد",
+        section: "القسم",
+        cls: "الفصل",
+        name: "اسم الطالب",
+        phone: "رقم تلفون ولي الأمر",
+        submit: "إرسال الطلب",
+        back: "رجوع",
+        register: "تسجيل طلب جديد",
+        ok: "تم إرسال الطلب. المشرف هيأكده ويبلغك برقم الدخول.",
+        errName: "اكتب اسم الطالب (3 أحرف على الأقل)",
+        errPhone: "اكتب رقم تلفون صحيح",
+        errGeneric: "حصل خطأ، جرب تاني",
+        boys: "بنين",
+        girls: "بنات"
+      },
+      en: {
+        title: "New Registration Request",
+        section: "Section",
+        cls: "Class",
+        name: "Student name",
+        phone: "Parent phone number",
+        submit: "Send request",
+        back: "Back",
+        register: "New registration request",
+        ok: "Request sent. The supervisor will confirm it and give you the login code.",
+        errName: "Enter the student name (at least 3 characters)",
+        errPhone: "Enter a valid phone number",
+        errGeneric: "Something went wrong, please try again",
+        boys: "Boys",
+        girls: "Girls"
+      }
+    };
+
+    const $r = id => document.getElementById(id);
+    const curLang = () => (localStorage.getItem("lang") === "en" ? "en" : "ar");
+
+    function fillClasses() {
+      const sec = $r("reg-section").value || "boys";
+      $r("reg-class").innerHTML = CLASSES[sec]
+        .map(c => `<option value="${c}">${c}</option>`)
+        .join("");
+    }
+
+    function setRegLang() {
+      const L = R[curLang()];
+      $r("open-register").textContent = L.register;
+      $r("reg-title").textContent = L.title;
+      $r("reg-l-section").textContent = L.section;
+      $r("reg-l-class").textContent = L.cls;
+      $r("reg-l-name").textContent = L.name;
+      $r("reg-l-phone").textContent = L.phone;
+      $r("reg-submit").textContent = L.submit;
+      $r("reg-back").textContent = L.back;
+      const current = $r("reg-section").value || "boys";
+      $r("reg-section").innerHTML =
+        `<option value="boys">${L.boys}</option><option value="girls">${L.girls}</option>`;
+      $r("reg-section").value = current;
+      fillClasses();
+    }
+
+    function showRegister() {
+      document.querySelectorAll(".screen").forEach(s => s.classList.remove("active"));
+      $r("screen-register").classList.add("active");
+      $r("reg-error").hidden = true;
+      $r("reg-ok").hidden = true;
+      setRegLang();
+    }
+
+    $r("open-register").addEventListener("click", showRegister);
+    $r("reg-section").addEventListener("change", fillClasses);
+
+    // تحديث النصوص لما اللغة تتغير
+    document.querySelectorAll("[data-lang]").forEach(btn => {
+      btn.addEventListener("click", () => setTimeout(setRegLang, 0));
+    });
+
+    $r("register-form").addEventListener("submit", async e => {
+      e.preventDefault();
+      const L = R[curLang()];
+      const err = $r("reg-error");
+      const ok = $r("reg-ok");
+      err.hidden = true;
+      ok.hidden = true;
+
+      const studentName = $r("reg-name").value.trim();
+      const parentPhone = normalizeDigits($r("reg-phone").value).replace(/\D/g, "");
+
+      if (studentName.length < 3) {
+        err.textContent = L.errName;
+        err.hidden = false;
+        return;
+      }
+      if (parentPhone.length < 8 || parentPhone.length > 15) {
+        err.textContent = L.errPhone;
+        err.hidden = false;
+        return;
+      }
+
+      const btn = $r("reg-submit");
+      btn.disabled = true;
+      try {
+        await submitParentRequest({
+          section: $r("reg-section").value,
+          classId: $r("reg-class").value,
+          studentName,
+          parentPhone
+        });
+        ok.textContent = L.ok;
+        ok.hidden = false;
+        $r("register-form").reset();
+        fillClasses();
+      } catch (ex) {
+        err.textContent = L.errGeneric;
+        err.hidden = false;
+      } finally {
+        btn.disabled = false;
+      }
+    });
+  </script>
+
   <script>
-    // زر الإغلاق: يحاول يقفل الصفحة، ولو المتصفح منع ده يرجع لشاشة اللغة
+    // زر الإغلاق: يحاول يقفل الصفحة، ولو ما قدرش يرجع لشاشة اللغة
     document.querySelectorAll(".close-btn").forEach(btn => {
       btn.addEventListener("click", () => {
         window.close();
@@ -144,4 +307,4 @@
     });
   </script>
 </body>
-        </html>
+</html>
