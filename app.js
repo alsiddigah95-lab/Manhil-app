@@ -1,6 +1,7 @@
 import {
   signIn, logout, onUserChange, getProfile, changeOwnPassword,
-  staffEmail, parentEmail, DEFAULT_STAFF_PASSWORD, DEFAULT_PARENT_PASSWORD
+  staffEmail, parentEmail, DEFAULT_STAFF_PASSWORD, DEFAULT_PARENT_PASSWORD,
+  getPendingRequests, approveRequest, rejectRequest
 } from "./firebase.js";
 
 const T = {
@@ -17,7 +18,7 @@ const T = {
     director: "مدير",
     password: "كلمة السر",
     login: "دخول",
-    idParent: "رقم الطالب / الطالبة",
+    idParent: "رقم الدخول",
     idStaff: "رقم التلفون",
     loginTitle: { parent: "دخول ولي الأمر", supervisor: "دخول المشرف", director: "دخول المدير" },
     changeTitle: "تغيير كلمة السر",
@@ -28,6 +29,14 @@ const T = {
     welcome: "أهلاً",
     logout: "تسجيل الخروج",
     soon: "الصفحات دي هتتكتب في الخطوة الجاية",
+    openRequests: "طلبات أولياء الأمور",
+    requestsTitle: "طلبات أولياء الأمور",
+    noRequests: "مفيش طلبات في الانتظار",
+    approve: "تأكيد",
+    reject: "رفض",
+    classLabel: "الفصل",
+    phoneLabel: "رقم ولي الأمر",
+    codeLabel: "رقم الدخول (بلّغه لولي الأمر):",
     roles: {
       general: "المدير العام",
       boysDirector: "مدير البنين",
@@ -60,7 +69,7 @@ const T = {
     director: "Director",
     password: "Password",
     login: "Login",
-    idParent: "Student ID",
+    idParent: "Login code",
     idStaff: "Phone number",
     loginTitle: { parent: "Parent Login", supervisor: "Supervisor Login", director: "Director Login" },
     changeTitle: "Change Password",
@@ -71,6 +80,14 @@ const T = {
     welcome: "Welcome",
     logout: "Log out",
     soon: "These screens will be built in the next step",
+    openRequests: "Parent Requests",
+    requestsTitle: "Parent Requests",
+    noRequests: "No pending requests",
+    approve: "Approve",
+    reject: "Reject",
+    classLabel: "Class",
+    phoneLabel: "Parent phone",
+    codeLabel: "Login code (give it to the parent):",
     roles: {
       general: "General Manager",
       boysDirector: "Boys Director",
@@ -164,6 +181,8 @@ function renderDashboard() {
   $("dash-name").textContent = `${t("welcome")} ${p.name || ""}`;
   $("dash-role").textContent = T[state.lang].roles[p.role] || "";
   $("dash-soon").textContent = t("soon");
+  // زر الطلبات يظهر للمشرف بس
+  $("open-requests").hidden = p.role !== "supervisor";
 }
 
 // بعد تسجيل الدخول: تغيير كلمة السر لو لازم، وإلا الشاشة الرئيسية
@@ -175,6 +194,91 @@ function routeAfterAuth() {
     showScreen("dashboard");
   }
 }
+
+// ===== طلبات أولياء الأمور (للمشرف) =====
+
+// الفصول اللي المشرف مسؤول عنها
+function mySupervisedClasses() {
+  return state.profile?.classes || [];
+}
+
+async function showRequests() {
+  hideError("requests-error");
+  const list = $("requests-list");
+  list.innerHTML = "";
+  showScreen("requests");
+
+  try {
+    const all = await getPendingRequests(state.profile.section);
+    const mine = all.filter(r => mySupervisedClasses().includes(r.classId));
+
+    if (mine.length === 0) {
+      list.innerHTML = `<p class="soon">${t("noRequests")}</p>`;
+      return;
+    }
+    mine.forEach(r => renderRequest(list, r));
+  } catch (err) {
+    showError("requests-error", "errGeneric");
+  }
+}
+
+function renderRequest(list, r) {
+  const item = document.createElement("div");
+  item.className = "request-item";
+  item.innerHTML = `
+    <h3></h3>
+    <p class="cls"></p>
+    <p class="phone"></p>
+    <div class="request-actions">
+      <button class="btn approve">${t("approve")}</button>
+      <button class="btn btn-reject reject">${t("reject")}</button>
+    </div>
+    <div class="result"></div>
+  `;
+  item.querySelector("h3").textContent = r.studentName;
+  item.querySelector(".cls").textContent = `${t("classLabel")}: ${r.classId}`;
+  item.querySelector(".phone").textContent = `${t("phoneLabel")}: ${r.parentPhone}`;
+
+  const approveBtn = item.querySelector(".approve");
+  const rejectBtn = item.querySelector(".reject");
+
+  approveBtn.addEventListener("click", async () => {
+    approveBtn.disabled = true;
+    rejectBtn.disabled = true;
+    try {
+      const code = await approveRequest(r);
+      item.querySelector(".request-actions").remove();
+      const box = document.createElement("div");
+      box.className = "code-box";
+      box.textContent = t("codeLabel");
+      const strong = document.createElement("strong");
+      strong.textContent = code;
+      box.appendChild(strong);
+      item.querySelector(".result").appendChild(box);
+    } catch (err) {
+      approveBtn.disabled = false;
+      rejectBtn.disabled = false;
+      showError("requests-error", "errGeneric");
+    }
+  });
+
+  rejectBtn.addEventListener("click", async () => {
+    rejectBtn.disabled = true;
+    approveBtn.disabled = true;
+    try {
+      await rejectRequest(r.id);
+      item.remove();
+    } catch (err) {
+      approveBtn.disabled = false;
+      rejectBtn.disabled = false;
+      showError("requests-error", "errGeneric");
+    }
+  });
+
+  list.appendChild(item);
+}
+
+// ===== الأحداث =====
 
 // اختيار اللغة
 document.querySelectorAll("[data-lang]").forEach(btn => {
@@ -208,6 +312,9 @@ document.querySelectorAll("[data-type]").forEach(btn => {
 document.querySelectorAll("[data-back]").forEach(btn => {
   btn.addEventListener("click", () => showScreen(btn.dataset.back));
 });
+
+// زر الطلبات في الشاشة الرئيسية
+$("open-requests").addEventListener("click", showRequests);
 
 // تسجيل الدخول
 $("login-form").addEventListener("submit", async e => {
@@ -277,7 +384,7 @@ $("logout-btn").addEventListener("click", async () => {
   showScreen("section");
 });
 
-// البداية: نشوف لو فيه جلسة محفوظة
+// ===== البداية =====
 const savedLang = localStorage.getItem("lang");
 applyLanguage(savedLang && T[savedLang] ? savedLang : "ar");
 
