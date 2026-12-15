@@ -37,6 +37,29 @@
       background: #ffffff;
       color: var(--text);
     }
+    .pw-wrap {
+      position: relative;
+    }
+    .pw-wrap input {
+      padding-inline-end: 52px;
+    }
+    .eye-btn {
+      position: absolute;
+      top: 50%;
+      transform: translateY(-50%);
+      inset-inline-end: 8px;
+      border: none;
+      background: none;
+      font-size: 20px;
+      padding: 6px;
+      cursor: pointer;
+      line-height: 1;
+    }
+    .request-item .phone {
+      cursor: pointer;
+      direction: ltr;
+      text-align: start;
+    }
   </style>
 </head>
 <body>
@@ -245,7 +268,6 @@
     $r("open-register").addEventListener("click", showRegister);
     $r("reg-section").addEventListener("change", fillClasses);
 
-    // تحديث النصوص لما اللغة تتغير
     document.querySelectorAll("[data-lang]").forEach(btn => {
       btn.addEventListener("click", () => setTimeout(setRegLang, 0));
     });
@@ -295,7 +317,7 @@
   </script>
 
   <script>
-    // زر الإغلاق: يحاول يقفل الصفحة، ولو ما قدرش يرجع لشاشة اللغة
+    // زر الإغلاق
     document.querySelectorAll(".close-btn").forEach(btn => {
       btn.addEventListener("click", () => {
         window.close();
@@ -305,6 +327,84 @@
         }, 300);
       });
     });
+
+    // زر إظهار/إخفاء كلمة السر
+    document.querySelectorAll('input[type="password"]').forEach(input => {
+      const wrap = document.createElement("div");
+      wrap.className = "pw-wrap";
+      input.parentNode.insertBefore(wrap, input);
+      wrap.appendChild(input);
+
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "eye-btn";
+      btn.textContent = "👁";
+      btn.setAttribute("aria-label", "إظهار كلمة السر");
+      btn.addEventListener("click", () => {
+        const show = input.type === "password";
+        input.type = show ? "text" : "password";
+        btn.textContent = show ? "🙈" : "👁";
+        input.focus();
+      });
+      wrap.appendChild(btn);
+    });
+  </script>
+
+  <script type="module">
+    // ===== 1) إخفاء جزئي لرقم ولي الأمر في قايمة المشرف =====
+    // الرقم بيظهر مخفي (أول 3 وآخر 3 بس)، ولما تضغط عليه يظهر كامل
+    function maskNumber(num) {
+      if (num.length <= 6) return num;
+      return num.slice(0, 3) + "•".repeat(num.length - 6) + num.slice(-3);
+    }
+
+    function maskPhones() {
+      document.querySelectorAll("#requests-list .request-item .phone").forEach(el => {
+        if (el.dataset.masked === "1") return;
+        const full = el.textContent;
+        const num = full.split(": ").pop().trim();
+        const label = full.slice(0, full.length - num.length);
+        el.dataset.label = label;
+        el.dataset.full = num;
+        el.dataset.masked = "1";
+        el.dataset.shown = "0";
+        el.textContent = label + maskNumber(num);
+        el.title = "اضغط لإظهار الرقم";
+        el.addEventListener("click", () => {
+          const shown = el.dataset.shown === "1";
+          el.dataset.shown = shown ? "0" : "1";
+          el.textContent = el.dataset.label + (shown ? maskNumber(num) : num);
+        });
+      });
+    }
+
+    new MutationObserver(maskPhones).observe(document.getElementById("requests-list"), {
+      childList: true,
+      subtree: true
+    });
+
+    // ===== 2) تسجيل خروج تلقائي بعد 5 دقايق بدون نشاط =====
+    import { auth, logout } from "./firebase.js";
+
+    const IDLE_LIMIT = 5 * 60 * 1000;
+    let idleTimer = null;
+
+    async function onIdle() {
+      if (!auth.currentUser) return;
+      await logout();
+      alert("انتهت الجلسة بسبب عدم النشاط. سجّل دخول تاني.");
+      location.reload();
+    }
+
+    function resetIdle() {
+      clearTimeout(idleTimer);
+      idleTimer = setTimeout(onIdle, IDLE_LIMIT);
+    }
+
+    ["click", "keydown", "touchstart", "scroll", "mousemove"].forEach(ev =>
+      document.addEventListener(ev, resetIdle, { passive: true })
+    );
+    resetIdle();
   </script>
 </body>
-</html>
+  </html>
