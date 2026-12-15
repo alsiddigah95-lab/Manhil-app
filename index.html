@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>المنهل الثانوية</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <!-- شاشة اللغة -->
+  <section id="screen-language" class="screen active">
+    <div class="card">
+      <div class="logo">🏫</div>
+      <h1 class="school-name" data-i18n="schoolName"></h1>
+      <p class="school-sub" data-i18n="schoolSub"></p>
+      <div class="btn-group">
+        <button class="btn" data-lang="ar">العربية</button>
+        <button class="btn" data-lang="en">English</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- شاشة القسم -->
+  <section id="screen-section" class="screen">
+    <div class="card">
+      <div class="logo">📚</div>
+      <h2 class="section-title" data-i18n="chooseSection"></h2>
+      <div class="btn-group">
+        <button class="btn" data-section="boys" data-i18n="boys"></button>
+        <button class="btn" data-section="girls" data-i18n="girls"></button>
+      </div>
+      <button class="btn-back" data-back="language" data-i18n="back"></button>
+    </div>
+  </section>
+
+  <!-- شاشة نوع الدخول -->
+  <section id="screen-type" class="screen">
+    <div class="card">
+      <h2 class="section-title" data-i18n="chooseType"></h2>
+      <div class="btn-group">
+        <button class="btn" data-type="parent" data-i18n="parent"></button>
+        <button class="btn" data-type="supervisor" data-i18n="supervisor"></button>
+        <button class="btn" data-type="director" data-i18n="director"></button>
+      </div>
+      <button class="btn-back" data-back="section" data-i18n="back"></button>
+    </div>
+  </section>
+
+  <!-- شاشة تسجيل الدخول -->
+  <section id="screen-login" class="screen">
+    <div class="card">
+      <h2 class="section-title" id="login-title"></h2>
+      <form id="login-form" class="form">
+        <label for="login-id" id="login-id-label"></label>
+        <input id="login-id" type="text" required autocomplete="username">
+        <label for="login-pass" data-i18n="password"></label>
+        <input id="login-pass" type="password" required autocomplete="current-password">
+        <p class="error" id="login-error" hidden></p>
+        <button class="btn" type="submit" data-i18n="login"></button>
+      </form>
+      <button class="btn-back" data-back="type" data-i18n="back"></button>
+    </div>
+  </section>
+
+  <!-- شاشة تغيير كلمة السر (أول دخول) -->
+  <section id="screen-changePassword" class="screen">
+    <div class="card">
+      <div class="logo">🔑</div>
+      <h2 class="section-title" data-i18n="changeTitle"></h2>
+      <p class="school-sub" data-i18n="changeHint"></p>
+      <form id="change-form" class="form">
+        <label for="new-pass" data-i18n="newPass"></label>
+        <input id="new-pass" type="password" required minlength="6" autocomplete="new-password">
+        <label for="confirm-pass" data-i18n="confirmPass"></label>
+        <input id="confirm-pass" type="password" required minlength="6" autocomplete="new-password">
+        <p class="error" id="change-error" hidden></p>
+        <button class="btn" type="submit" data-i18n="save"></button>
+      </form>
+    </div>
+  </section>
+
+  <!-- الشاشة الرئيسية (مؤقتة لحد ما نكتب شاشات كل دور) -->
+  <section id="screen-dashboard" class="screen">
+    <div class="card">
+      <div class="logo">🏫</div>
+      <h2 class="section-title" id="dash-name"></h2>
+      <p class="school-sub" id="dash-role"></p>
+      <p class="soon" id="dash-soon"></p>
+      <button class="btn" id="logout-btn" data-i18n="logout"></button>
+    </div>
+  </section>
+
+  <script type="module" src="app.js"></script>
+</body>
+                                       </html>
